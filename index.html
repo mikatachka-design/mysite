@@ -142,7 +142,8 @@
     max-width: 70%;
     margin: 20px;
     transition: opacity 0.3s, transform 0.3s;
-    pointer-events: none;
+    pointer-events: auto;
+cursor: pointer;
 }
     .cat-tail {
     transform-origin: 180px 175px;
@@ -478,6 +479,701 @@ header {
     }
 
     animate();
+})();
+</script>
+
+
+<style>
+#arcade {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(0,0,0,.85);
+    backdrop-filter: blur(12px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 15px;
+}
+
+#arcade .game-panel {
+    width: 650px;
+    max-width: 100%;
+    max-height: 95vh;
+    overflow: auto;
+    background: #111827;
+    border: 1px solid #38bdf8;
+    border-radius: 20px;
+    padding: 25px;
+    text-align: center;
+    box-shadow: 0 0 40px #38bdf833;
+}
+
+#arcade button {
+    background: #1e293b;
+    color: white;
+    border: 1px solid #38bdf8;
+    border-radius: 10px;
+    padding: 12px 18px;
+    margin: 5px;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+#arcade button:hover {
+    background: #38bdf8;
+    color: #0b0f19;
+}
+
+#gameCanvas {
+    width: 100%;
+    background: #080d17;
+    border-radius: 12px;
+    border: 1px solid #263244;
+    touch-action: none;
+}
+
+#arcade h2 {
+    color: #38bdf8;
+}
+
+#gameScreen {
+    display: none;
+}
+
+#gameControls {
+    margin-top: 10px;
+}
+
+#gameStatus {
+    min-height: 28px;
+    color: #facc15;
+}
+</style>
+
+<div id="arcade">
+    <div class="game-panel">
+
+        <button id="closeArcade">✕ Закрыть</button>
+
+        <div id="gameMenu">
+            <h2>🎮 Игровая комната</h2>
+
+            <p>Ты нашёл секретный раздел!</p>
+
+            <br>
+
+            <button id="startRunner">
+                🐈 Бегущий кот
+            </button>
+
+            <button id="startSnake">
+                🐍 Неоновая змейка
+            </button>
+        </div>
+
+        <div id="gameScreen">
+
+            <h2 id="gameTitle"></h2>
+
+            <p id="gameScore">Очки: 0</p>
+            <p id="gameRecord">Рекорд: 0</p>
+
+            <canvas id="gameCanvas"
+                    width="600"
+                    height="320">
+            </canvas>
+
+            <p id="gameStatus"></p>
+
+            <div id="gameControls"></div>
+
+            <button id="pauseGame">Пауза</button>
+            <button id="restartGame">Заново</button>
+            <button id="backToMenu">В меню</button>
+
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+
+    const cat = document.getElementById("cat");
+    const arcade = document.getElementById("arcade");
+    const menu = document.getElementById("gameMenu");
+    const screen = document.getElementById("gameScreen");
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const scoreText = document.getElementById("gameScore");
+    const recordText = document.getElementById("gameRecord");
+    const status = document.getElementById("gameStatus");
+    const controls = document.getElementById("gameControls");
+
+    let clicks = 0;
+    let mode = "";
+    let score = 0;
+    let record = 0;
+    let running = false;
+    let paused = false;
+    let frame = 0;
+    let previousOverflow = "";
+
+    let player, obstacles, coins, speed;
+    let snake, direction, nextDirection, food;
+    let lastTime = 0;
+    let accumulator = 0;
+    let spawnTime = 0;
+
+    // Открытие секретного меню
+
+    cat.addEventListener("click", function() {
+        clicks++;
+
+        if (clicks >= 5) {
+            clicks = 0;
+            previousOverflow = document.body.style.overflow;
+            document.body.style.overflow = "hidden";
+            arcade.style.display = "flex";
+            showMenu();
+        }
+    });
+
+    function stopGame() {
+        running = false;
+        cancelAnimationFrame(frame);
+    }
+
+    function showMenu() {
+        stopGame();
+        mode = "";
+        menu.style.display = "block";
+        screen.style.display = "none";
+    }
+
+    document.getElementById("closeArcade").onclick =
+        function() {
+            stopGame();
+            mode = "";
+            arcade.style.display = "none";
+            document.body.style.overflow = previousOverflow;
+        };
+
+    document.getElementById("backToMenu").onclick =
+        showMenu;
+
+    function updateScore() {
+        scoreText.textContent = "Очки: " + score;
+
+        if (score > record) {
+            record = score;
+
+            try {
+                localStorage.setItem(
+                    "arcade_record_" + mode, record
+                );
+            } catch (error) {}
+        }
+
+        recordText.textContent = "Рекорд: " + record;
+    }
+
+    function gameOver() {
+        stopGame();
+        updateScore();
+        status.textContent =
+            "Игра окончена! Нажми «Заново»";
+    }
+
+    function startGame(type) {
+        stopGame();
+
+        mode = type;
+        score = 0;
+        record = 0;
+        paused = false;
+        running = true;
+        lastTime = 0;
+        accumulator = 0;
+        spawnTime = 0;
+
+        try {
+            record = Number(
+                localStorage.getItem(
+                    "arcade_record_" + mode
+                ) || 0
+            );
+        } catch (error) {}
+
+        menu.style.display = "none";
+        screen.style.display = "block";
+
+        document.getElementById("pauseGame")
+            .textContent = "Пауза";
+
+        if (mode === "runner") {
+
+            document.getElementById("gameTitle")
+                .textContent = "🐈 Бегущий кот";
+
+            player = { x: 65, y: 240, vy: 0 };
+            obstacles = [];
+            coins = [];
+            speed = 5;
+
+            status.textContent =
+                "Пробел или нажатие — прыжок";
+
+            controls.innerHTML =
+                '<button id="jumpButton">↑ Прыжок</button>';
+
+            document.getElementById("jumpButton")
+                .onclick = jump;
+
+        } else {
+
+            document.getElementById("gameTitle")
+                .textContent = "🐍 Неоновая змейка";
+
+            snake = [
+                {x: 10, y: 8},
+                {x: 9, y: 8},
+                {x: 8, y: 8}
+            ];
+
+            direction = {x: 1, y: 0};
+            nextDirection = {x: 1, y: 0};
+
+            createFood();
+
+            status.textContent =
+                "Управление стрелками";
+
+            controls.innerHTML =
+                '<button data-dir="up">↑</button><br>' +
+                '<button data-dir="left">←</button>' +
+                '<button data-dir="down">↓</button>' +
+                '<button data-dir="right">→</button>';
+
+            controls.querySelectorAll("button")
+                .forEach(function(button) {
+                    button.onclick = function() {
+                        turn(button.dataset.dir);
+                    };
+                });
+        }
+
+        updateScore();
+        frame = requestAnimationFrame(loop);
+    }
+
+    document.getElementById("startRunner").onclick =
+        () => startGame("runner");
+
+    document.getElementById("startSnake").onclick =
+        () => startGame("snake");
+
+    document.getElementById("restartGame").onclick =
+        () => startGame(mode);
+
+    document.getElementById("pauseGame").onclick =
+        function() {
+
+            if (!running) return;
+
+            paused = !paused;
+
+            this.textContent =
+                paused ? "Продолжить" : "Пауза";
+
+            status.textContent =
+                paused ? "Игра на паузе" : "";
+        };
+
+    // ИГРА 1. БЕГУЩИЙ КОТ
+
+    function jump() {
+        if (running && !paused &&
+            mode === "runner" && player.y >= 240) {
+
+            player.vy = -13;
+        }
+    }
+
+    function drawCat(x, y) {
+
+        ctx.save();
+        ctx.translate(x, y);
+
+        // Хвост
+        ctx.strokeStyle = "#e89136";
+        ctx.lineWidth = 8;
+        ctx.lineCap = "round";
+
+        ctx.beginPath();
+        ctx.moveTo(5, 25);
+        ctx.quadraticCurveTo(-20, 20, -12, 2);
+        ctx.stroke();
+
+        // Тело
+        ctx.fillStyle = "#e89136";
+        ctx.beginPath();
+        ctx.ellipse(20, 25, 23, 13, 0, 0, Math.PI*2);
+        ctx.fill();
+
+        // Голова
+        ctx.fillStyle = "#f3a64f";
+        ctx.beginPath();
+        ctx.arc(40, 12, 16, 0, Math.PI*2);
+        ctx.fill();
+
+        // Уши
+        ctx.beginPath();
+        ctx.moveTo(27, 4);
+        ctx.lineTo(27, -13);
+        ctx.lineTo(39, 0);
+        ctx.lineTo(52, -13);
+        ctx.lineTo(54, 7);
+        ctx.fill();
+
+        // Глаз
+        ctx.fillStyle = "#172b19";
+        ctx.beginPath();
+        ctx.arc(46, 10, 3, 0, Math.PI*2);
+        ctx.fill();
+
+        // Лапки
+        ctx.strokeStyle = "#ffc47d";
+        ctx.lineWidth = 7;
+
+        let step = Math.sin(performance.now()/90)*7;
+
+        ctx.beginPath();
+        ctx.moveTo(10, 30);
+        ctx.lineTo(10 + step, 40);
+        ctx.moveTo(34, 30);
+        ctx.lineTo(34 - step, 40);
+        ctx.stroke();
+
+        ctx.restore();
+    }
+
+    function runnerStep() {
+
+        player.vy += 0.65;
+        player.y += player.vy;
+
+        if (player.y > 240) {
+            player.y = 240;
+            player.vy = 0;
+        }
+
+        spawnTime++;
+
+        if (spawnTime > 105) {
+            spawnTime = 0;
+
+            obstacles.push({
+                x: 620,
+                w: 25 + Math.random()*15,
+                h: 25 + Math.random()*20
+            });
+
+            coins.push({
+                x: 660,
+                y: 175
+            });
+        }
+
+        obstacles.forEach(o => o.x -= speed);
+        coins.forEach(c => c.x -= speed);
+
+        for (const o of obstacles) {
+
+            if (player.x + 45 > o.x &&
+                player.x < o.x + o.w &&
+                player.y + 38 > 280 - o.h) {
+
+                gameOver();
+                return;
+            }
+
+            if (!o.passed && o.x + o.w < player.x) {
+                o.passed = true;
+                score++;
+                speed = Math.min(10, speed + 0.08);
+                updateScore();
+            }
+        }
+
+        coins = coins.filter(c => {
+
+            if (Math.hypot(
+                player.x + 25 - c.x,
+                player.y + 15 - c.y
+            ) < 35) {
+
+                score += 5;
+                updateScore();
+                return false;
+            }
+
+            return c.x > -20;
+        });
+
+        obstacles = obstacles.filter(
+            o => o.x + o.w > 0
+        );
+    }
+
+    function drawRunner() {
+
+        ctx.clearRect(0, 0, 600, 320);
+
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 2;
+
+        ctx.beginPath();
+        ctx.moveTo(0, 280);
+        ctx.lineTo(600, 280);
+        ctx.stroke();
+
+        ctx.fillStyle = "#64748b";
+
+        obstacles.forEach(o => {
+            ctx.fillRect(o.x, 280-o.h, o.w, o.h);
+        });
+
+        coins.forEach(c => {
+            ctx.fillStyle = "#facc15";
+            ctx.beginPath();
+            ctx.arc(c.x, c.y, 9, 0, Math.PI*2);
+            ctx.fill();
+        });
+
+        drawCat(player.x, player.y);
+    }
+
+    // ИГРА 2. НЕОНОВАЯ ЗМЕЙКА
+
+    function createFood() {
+
+        let free = [];
+
+        for (let x = 0; x < 30; x++) {
+            for (let y = 0; y < 16; y++) {
+
+                if (!snake.some(
+                    s => s.x === x && s.y === y
+                )) {
+                    free.push({x, y});
+                }
+            }
+        }
+
+        if (!free.length) {
+            gameOver();
+            status.textContent = "Ты победил!";
+            return;
+        }
+
+        food = free[
+            Math.floor(Math.random()*free.length)
+        ];
+    }
+
+    function turn(key) {
+
+        const directions = {
+            up: {x: 0, y: -1},
+            down: {x: 0, y: 1},
+            left: {x: -1, y: 0},
+            right: {x: 1, y: 0}
+        };
+
+        const d = directions[key];
+
+        if (d && running && !paused &&
+            !(d.x === -direction.x &&
+              d.y === -direction.y)) {
+
+            nextDirection = d;
+        }
+    }
+
+    function snakeStep() {
+
+        direction = nextDirection;
+
+        const head = {
+            x: snake[0].x + direction.x,
+            y: snake[0].y + direction.y
+        };
+
+        const eating =
+            head.x === food.x && head.y === food.y;
+
+        const body = eating ?
+            snake : snake.slice(0, -1);
+
+        if (head.x < 0 || head.x >= 30 ||
+            head.y < 0 || head.y >= 16 ||
+            body.some(s =>
+                s.x === head.x && s.y === head.y
+            )) {
+
+            gameOver();
+            return;
+        }
+
+        snake.unshift(head);
+
+        if (eating) {
+            score += 10;
+            updateScore();
+            createFood();
+        } else {
+            snake.pop();
+        }
+    }
+
+    function drawSnake() {
+
+        ctx.clearRect(0, 0, 600, 320);
+
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 0.5;
+
+        for (let x = 0; x <= 600; x += 20) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, 320);
+            ctx.stroke();
+        }
+
+        for (let y = 0; y <= 320; y += 20) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(600, y);
+            ctx.stroke();
+        }
+
+        snake.forEach((s, i) => {
+
+            ctx.shadowBlur = 12;
+            ctx.shadowColor = "#22c55e";
+
+            ctx.fillStyle =
+                i === 0 ? "#86efac" : "#22c55e";
+
+            ctx.fillRect(
+                s.x*20+2, s.y*20+2, 16, 16
+            );
+        });
+
+        ctx.shadowColor = "#ef4444";
+        ctx.fillStyle = "#ef4444";
+
+        ctx.beginPath();
+        ctx.arc(
+            food.x*20+10,
+            food.y*20+10,
+            7, 0, Math.PI*2
+        );
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+    }
+
+    // Общий игровой цикл
+
+    function loop(time) {
+
+        if (!running) return;
+
+        if (!lastTime) lastTime = time;
+
+        let delta = Math.min(time-lastTime, 50);
+        lastTime = time;
+
+        if (!paused) {
+
+            accumulator += delta;
+
+            let interval = mode === "runner" ?
+                1000/60 :
+                Math.max(65, 150-score/5);
+
+            while (accumulator >= interval && running) {
+
+                accumulator -= interval;
+
+                if (mode === "runner") {
+                    runnerStep();
+                } else {
+                    snakeStep();
+                }
+            }
+
+            if (mode === "runner") {
+                drawRunner();
+            } else {
+                drawSnake();
+            }
+        }
+
+        if (running) {
+            frame = requestAnimationFrame(loop);
+        }
+    }
+
+    // Управление с клавиатуры
+
+    document.addEventListener("keydown", function(e) {
+
+        if (arcade.style.display !== "flex") return;
+
+        if (e.key === "Escape") {
+            document.getElementById("closeArcade").click();
+            return;
+        }
+
+        if (!running) return;
+
+        if ([" ", "ArrowUp", "ArrowDown",
+             "ArrowLeft", "ArrowRight"].includes(e.key)) {
+
+            e.preventDefault();
+        }
+
+        if (mode === "runner") {
+
+            if (e.key === " " || e.key === "ArrowUp") {
+                jump();
+            }
+
+        } else {
+
+            const keys = {
+                ArrowUp: "up",
+                ArrowDown: "down",
+                ArrowLeft: "left",
+                ArrowRight: "right",
+                w: "up",
+                s: "down",
+                a: "left",
+                d: "right"
+            };
+
+            turn(keys[e.key]);
+        }
+    });
+
+    canvas.addEventListener("pointerdown", function() {
+        if (mode === "runner") jump();
+    });
+
 })();
 </script>
 
