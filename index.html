@@ -1,0 +1,202 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мой сайт-визитка</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background: #0b0f19;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+
+        nav {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 25px;
+            padding: 25px;
+            background: #111827;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            transition: 0.3s;
+        }
+
+        nav a:hover {
+            color: #38bdf8;
+        }
+
+        header {
+            min-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 30px;
+            background: radial-gradient(
+                ellipse at center, #172b45, #0b0f19 70%
+            );
+            animation: appear 1.5s ease;
+        }
+
+        h1 {
+            font-size: clamp(36px, 7vw, 65px);
+            margin-bottom: 20px;
+        }
+
+        span {
+            color: #38bdf8;
+        }
+
+        p {
+            color: #a1a1aa;
+            font-size: 18px;
+            line-height: 1.7;
+        }
+
+        .button {
+            display: inline-block;
+            margin-top: 30px;
+            padding: 15px 35px;
+            background: #38bdf8;
+            color: #0b0f19;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .button:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 0 25px #38bdf855;
+        }
+
+        section {
+            max-width: 1000px;
+            margin: auto;
+            padding: 80px 25px;
+        }
+
+        h2 {
+            font-size: 32px;
+            margin-bottom: 25px;
+        }
+
+        .skills {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: #111827;
+            padding: 30px;
+            border: 1px solid #263244;
+            border-radius: 15px;
+            transition: 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-7px);
+            border-color: #38bdf8;
+        }
+
+        .card h3 {
+            margin-bottom: 15px;
+            color: #38bdf8;
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px;
+            border-top: 1px solid #263244;
+        }
+
+        @keyframes appear {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav>
+        <a href="#home">Главная</a>
+        <a href="#about">Обо мне</a>
+        <a href="#skills">Навыки</a>
+        <a href="#contacts">Контакты</a>
+    </nav>
+
+    <header id="home">
+        <h1>Привет, я <span>Имя</span></h1>
+        <p>Интересуюсь технологиями и программированием.</p>
+        <a class="button" href="#about">Узнать больше</a>
+    </header>
+
+    <section id="about">
+        <h2>Обо мне</h2>
+        <p>
+            Я изучаю программирование, интересуюсь
+            современными технологиями и стремлюсь
+            развивать свои навыки.
+        </p>
+    </section>
+
+    <section id="skills">
+        <h2>Мои навыки</h2>
+
+        <div class="skills">
+            <div class="card">
+                <h3>Python</h3>
+                <p>Программирование и автоматизация.</p>
+            </div>
+
+            <div class="card">
+                <h3>Web-разработка</h3>
+                <p>Создание современных сайтов.</p>
+            </div>
+
+            <div class="card">
+                <h3>Технологии</h3>
+                <p>Изучение компьютерных технологий.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="contacts">
+        <h2>Контакты</h2>
+        <p>Связаться со мной можно по электронной почте.</p>
+
+        <a class="button" href="mailto:example@mail.com">
+            Написать мне
+        </a>
+    </section>
+
+    <footer>
+        <p>© 2026 | Мой персональный сайт</p>
+    </footer>
+
+</body>
+</html>
