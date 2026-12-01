@@ -171,10 +171,29 @@
         transform: scaleY(0.08);
     }
 }
+    #particles {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+}
+
+nav, header, section, footer {
+    position: relative;
+    z-index: 1;
+}
+
+header {
+    background: transparent;
+}
     </style>
 </head>
 
 <body>
+    <canvas id="particles"></canvas>
 
     <nav>
         <a href="#home">Главная</a>
@@ -338,5 +357,129 @@
             "translateY(" + (-scroll / 3) + "px)";
     });
 </script>
+
+<script>
+(function() {
+    const canvas = document.getElementById("particles");
+    const ctx = canvas.getContext("2d");
+
+    let particles = [];
+    let mouse = { x: -1000, y: -1000 };
+
+    // Настройки фона
+    const particleCount = 100;
+    const connectionDistance = 130;
+    const mouseDistance = 160;
+    const speed = 0.6;
+
+    function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+
+    resize();
+
+    window.addEventListener("resize", resize);
+
+    window.addEventListener("mousemove", function(e) {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+    });
+
+    document.addEventListener("mouseleave", function() {
+        mouse.x = -1000;
+        mouse.y = -1000;
+    });
+
+    // Создание частиц
+    for (let i = 0; i < particleCount; i++) {
+        particles.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            vx: (Math.random() - 0.5) * speed,
+            vy: (Math.random() - 0.5) * speed,
+            size: Math.random() * 2 + 1
+        });
+    }
+
+    function animate() {
+        ctx.clearRect(
+            0, 0, canvas.width, canvas.height
+        );
+
+        particles.forEach(function(p, i) {
+
+            // Движение частиц
+            p.x += p.vx;
+            p.y += p.vy;
+
+            // Возвращение с краёв экрана
+            if (p.x < 0) p.x = canvas.width;
+            if (p.x > canvas.width) p.x = 0;
+            if (p.y < 0) p.y = canvas.height;
+            if (p.y > canvas.height) p.y = 0;
+
+            // Отрисовка частиц
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fillStyle = "#38bdf8";
+            ctx.fill();
+
+            // Соединение частиц линиями
+            for (let j = i + 1; j < particles.length; j++) {
+
+                let p2 = particles[j];
+
+                let distance = Math.hypot(
+                    p.x - p2.x,
+                    p.y - p2.y
+                );
+
+                if (distance < connectionDistance) {
+
+                    let opacity =
+                        1 - distance / connectionDistance;
+
+                    ctx.beginPath();
+                    ctx.moveTo(p.x, p.y);
+                    ctx.lineTo(p2.x, p2.y);
+
+                    ctx.strokeStyle =
+                        "rgba(56, 189, 248," +
+                        opacity * 0.4 + ")";
+
+                    ctx.lineWidth = 0.8;
+                    ctx.stroke();
+                }
+            }
+
+            // Реакция на курсор мыши
+            let mouseDist = Math.hypot(
+                p.x - mouse.x,
+                p.y - mouse.y
+            );
+
+            if (mouseDist < mouseDistance) {
+
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+                ctx.lineTo(mouse.x, mouse.y);
+
+                ctx.strokeStyle =
+                    "rgba(56, 189, 248," +
+                    (1 - mouseDist / mouseDistance) + ")";
+
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+        });
+
+        requestAnimationFrame(animate);
+    }
+
+    animate();
+})();
+</script>
+
 </body>
 </html>
