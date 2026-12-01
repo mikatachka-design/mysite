@@ -144,6 +144,33 @@
     transition: opacity 0.3s, transform 0.3s;
     pointer-events: none;
 }
+    .cat-tail {
+    transform-origin: 180px 175px;
+    animation: tailWag 2s ease-in-out infinite alternate;
+}
+
+.cat-eyes {
+    transform-origin: 120px 82px;
+    animation: catBlink 4s infinite;
+}
+
+@keyframes tailWag {
+    from {
+        transform: rotate(-8deg);
+    }
+    to {
+        transform: rotate(12deg);
+    }
+}
+
+@keyframes catBlink {
+    0%, 45%, 49%, 100% {
+        transform: scaleY(1);
+    }
+    47% {
+        transform: scaleY(0.08);
+    }
+}
     </style>
 </head>
 
@@ -158,7 +185,100 @@
 
     <header id="home">
         <h1>Привет, я <span>Миша</span></h1>
-        <img src="cat.png" id="cat" alt="Рыжий кот">
+        
+<svg id="cat" viewBox="0 0 260 220"
+     xmlns="http://www.w3.org/2000/svg">
+
+    <!-- Тень -->
+    <ellipse cx="130" cy="205" rx="88" ry="8"
+             fill="white" opacity=".07"/>
+
+    <!-- Хвост -->
+    <path class="cat-tail"
+          d="M170 181 Q242 195 232 133 Q229 112 214 126"
+          fill="none" stroke="#e89136"
+          stroke-width="23" stroke-linecap="round"/>
+
+    <!-- Тело -->
+    <ellipse cx="130" cy="151" rx="56" ry="54"
+             fill="#e89136"/>
+    <ellipse cx="118" cy="158" rx="32" ry="40"
+             fill="#ffd49a"/>
+
+    <!-- Уши -->
+    <path d="M70 66 L65 16 Q65 7 76 16 L102 40
+             L138 40 L165 16 Q176 7 176 20 L173 70"
+          fill="#ed9e48"/>
+
+    <path d="M75 26 L79 51 L94 42 Z
+             M165 26 L146 42 L162 51 Z"
+          fill="#efb2a1"/>
+
+    <!-- Голова -->
+    <ellipse cx="120" cy="83" rx="62" ry="51"
+             fill="#f3a64f"/>
+
+    <!-- Полоски -->
+    <path d="M105 34 L110 55
+             M120 33 L120 56
+             M135 34 L130 55
+             M61 69 L80 76
+             M61 85 L79 89
+             M179 69 L160 76
+             M179 85 L161 89"
+          stroke="#b96325" stroke-width="6"
+          stroke-linecap="round" fill="none"/>
+
+    <!-- Глаза -->
+    <g class="cat-eyes">
+        <ellipse cx="96" cy="81" rx="10" ry="13"
+                 fill="#87a96b"/>
+        <ellipse cx="144" cy="81" rx="10" ry="13"
+                 fill="#87a96b"/>
+
+        <ellipse cx="96" cy="81" rx="4" ry="10"
+                 fill="#222b24"/>
+        <ellipse cx="144" cy="81" rx="4" ry="10"
+                 fill="#222b24"/>
+
+        <circle cx="93" cy="77" r="3" fill="white"/>
+        <circle cx="141" cy="77" r="3" fill="white"/>
+    </g>
+
+    <!-- Мордочка -->
+    <ellipse cx="106" cy="105" rx="20" ry="15"
+             fill="#ffe1b5"/>
+    <ellipse cx="134" cy="105" rx="20" ry="15"
+             fill="#ffe1b5"/>
+
+    <!-- Нос -->
+    <path d="M112 96 Q120 91 128 96 L120 104 Z"
+          fill="#ad6862"/>
+
+    <!-- Рот -->
+    <path d="M120 104 Q112 115 104 108
+             M120 104 Q128 115 136 108"
+          fill="none" stroke="#75472f"
+          stroke-width="2"/>
+
+    <!-- Усы -->
+    <path d="M89 102 L40 92
+             M89 108 L39 110
+             M89 114 L45 127
+             M151 102 L200 92
+             M151 108 L201 110
+             M151 114 L195 127"
+          stroke="#d8c5ae" stroke-width="1.5"
+          stroke-linecap="round"/>
+
+    <!-- Лапки -->
+    <ellipse cx="97" cy="192" rx="27" ry="13"
+             fill="#ffc47d"/>
+    <ellipse cx="153" cy="192" rx="27" ry="13"
+             fill="#ffc47d"/>
+
+</svg>
+
         <p>Интересуюсь технологиями и программированием.</p>
         <a class="button" href="#about">Узнать больше</a>
     </header>
