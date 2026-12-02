@@ -190,6 +190,100 @@ nav, header, section, footer {
 header {
     background: transparent;
 }
+    
+#calcApp {
+    max-width: 460px;
+    margin: 25px auto;
+    padding: 20px;
+    background: #0b0f19;
+    border: 1px solid #38bdf8;
+    border-radius: 20px;
+    box-shadow: 0 0 30px #38bdf820;
+    color: #e2e8f0;
+    box-sizing: border-box;
+}
+
+#calcModes {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 15px;
+}
+
+#calcApp button {
+    background: #1e293b;
+    color: white;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 13px 4px;
+    cursor: pointer;
+    font-size: 15px;
+    transition: background .15s;
+}
+
+#calcModes button {
+    flex: 1;
+    font-size: 12px;
+}
+
+#calcApp button:hover {
+    background: #334155;
+}
+
+#calcApp button:active {
+    transform: scale(.95);
+}
+
+#calcApp button.active,
+#calcApp button.equals {
+    background: #38bdf8;
+    color: #0b0f19;
+}
+
+#calcApp button:disabled {
+    opacity: .3;
+    cursor: default;
+}
+
+#calcScreen {
+    background: #050914;
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 15px;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+#calcExpression {
+    color: #94a3b8;
+    font-size: 14px;
+    min-height: 22px;
+}
+
+#calcResult {
+    color: #38bdf8;
+    font-size: 34px;
+    font-family: Consolas, monospace;
+}
+
+#calcKeys {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+}
+
+#calcBases {
+    font-family: Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.9;
+    text-align: left;
+    overflow-wrap: anywhere;
+    margin-bottom: 12px;
+}
+
+#calcAngle {
+    margin-top: 12px;
+}
+
     </style>
 </head>
 
@@ -200,6 +294,7 @@ header {
         <a href="#home">Главная</a>
         <a href="#about">Обо мне</a>
         <a href="#skills">Навыки</a>
+        <a href="#calculator">Калькулятор</a>
         <a href="#contacts">Контакты</a>
     </nav>
 
@@ -332,6 +427,42 @@ header {
             </div>
         </div>
     </section>
+
+    
+<section id="calculator">
+
+    <h2>Калькулятор</h2>
+
+    <div id="calcApp">
+
+        <div id="calcModes">
+            <button data-mode="normal">
+                Обычный
+            </button>
+
+            <button data-mode="math">
+                Математический
+            </button>
+
+            <button data-mode="programmer">
+                Программист
+            </button>
+        </div>
+
+        <div id="calcScreen">
+            <div id="calcExpression"></div>
+            <div id="calcResult">0</div>
+        </div>
+
+        <div id="calcBases"></div>
+
+        <div id="calcKeys"></div>
+
+        <div id="calcAngle"></div>
+
+    </div>
+
+</section>
 
     <section id="contacts">
         <h2>Контакты</h2>
@@ -1748,5 +1879,515 @@ header {
 
 
     
+
+<script>
+(function() {
+
+    const app = document.getElementById("calcApp");
+    const keys = document.getElementById("calcKeys");
+    const result = document.getElementById("calcResult");
+    const expression = document.getElementById("calcExpression");
+    const bases = document.getElementById("calcBases");
+    const angle = document.getElementById("calcAngle");
+
+    let mode = "normal";
+    let display = "0";
+    let first = null;
+    let operation = null;
+    let fresh = true;
+    let base = 10;
+    let degrees = true;
+
+    const layouts = {
+
+        normal: [
+            "AC", "⌫", "%", "÷",
+            "7", "8", "9", "×",
+            "4", "5", "6", "−",
+            "1", "2", "3", "+",
+            "±", "0", ".", "="
+        ],
+
+        math: [
+            "sin", "cos", "tan", "π",
+            "√", "x²", "xʸ", "e",
+            "log", "ln", "n!", "1/x",
+            "AC", "⌫", "%", "÷",
+            "7", "8", "9", "×",
+            "4", "5", "6", "−",
+            "1", "2", "3", "+",
+            "±", "0", ".", "="
+        ],
+
+        programmer: [
+            "HEX", "DEC", "OCT", "BIN",
+            "AND", "OR", "XOR", "NOT",
+            "A", "B", "C", "D",
+            "E", "F", "<<", ">>",
+            "AC", "⌫", "±", "÷",
+            "7", "8", "9", "×",
+            "4", "5", "6", "−",
+            "1", "2", "3", "+",
+            "0", "="
+        ]
+    };
+
+    function readInteger() {
+
+        let text = display;
+        let negative = text.startsWith("-");
+
+        if (negative) text = text.slice(1);
+
+        const prefix = {
+            2: "0b",
+            8: "0o",
+            10: "",
+            16: "0x"
+        };
+
+        let number = BigInt(prefix[base] + text);
+
+        return negative ? -number : number;
+    }
+
+    function getValue() {
+
+        return mode === "programmer"
+            ? readInteger()
+            : Number(display);
+    }
+
+    function format(number) {
+
+        if (typeof number === "bigint") {
+            return number.toString(base).toUpperCase();
+        }
+
+        if (!Number.isFinite(number)) {
+            throw new Error("Ошибка вычисления");
+        }
+
+        return String(
+            Number(number.toPrecision(13))
+        );
+    }
+
+    function update() {
+
+        result.textContent = display;
+
+        expression.textContent = first === null
+            ? ""
+            : format(first) + " " + operation;
+
+        bases.textContent = "";
+
+        if (mode === "programmer") {
+
+            try {
+
+                const number = readInteger();
+
+                const systems = [
+                    ["HEX", 16],
+                    ["DEC", 10],
+                    ["OCT", 8],
+                    ["BIN", 2]
+                ];
+
+                systems.forEach(function(system) {
+
+                    const line =
+                        document.createElement("div");
+
+                    line.textContent =
+                        system[0] + "  " +
+                        number.toString(system[1])
+                            .toUpperCase();
+
+                    bases.appendChild(line);
+                });
+
+            } catch(error) {}
+        }
+    }
+
+    function reset() {
+
+        display = "0";
+        first = null;
+        operation = null;
+        fresh = true;
+
+        update();
+    }
+
+    function calculate() {
+
+        if (first === null || !operation) return;
+
+        const a = first;
+        const b = getValue();
+
+        let answer;
+
+        switch(operation) {
+
+            case "+":
+                answer = a + b;
+                break;
+
+            case "−":
+                answer = a - b;
+                break;
+
+            case "×":
+                answer = a * b;
+                break;
+
+            case "÷":
+                answer = a / b;
+                break;
+
+            case "xʸ":
+                answer = Math.pow(a, b);
+                break;
+
+            case "AND":
+                answer = a & b;
+                break;
+
+            case "OR":
+                answer = a | b;
+                break;
+
+            case "XOR":
+                answer = a ^ b;
+                break;
+
+            case "<<":
+            case ">>":
+
+                if (b < 0n || b > 1024n) {
+                    throw new Error("Недопустимый сдвиг");
+                }
+
+                answer = operation === "<<"
+                    ? a << b
+                    : a >> b;
+
+                break;
+        }
+
+        display = format(answer);
+        first = null;
+        operation = null;
+        fresh = true;
+    }
+
+    function press(key) {
+
+        try {
+
+            if (key === "AC") {
+                reset();
+                return;
+            }
+
+            if (key === "⌫") {
+
+                display = display.slice(0, -1);
+
+                if (!display || display === "-") {
+                    display = "0";
+                }
+            }
+
+            else if (key === "=") {
+                calculate();
+            }
+
+            else if (
+                ["HEX", "DEC", "OCT", "BIN"]
+                    .includes(key)
+            ) {
+
+                const number = readInteger();
+
+                base = {
+                    HEX: 16,
+                    DEC: 10,
+                    OCT: 8,
+                    BIN: 2
+                }[key];
+
+                display = format(number);
+
+                render();
+                return;
+            }
+
+            else if (
+                ["+", "−", "×", "÷", "xʸ",
+                 "AND", "OR", "XOR", "<<", ">>"]
+                    .includes(key)
+            ) {
+
+                if (operation && !fresh) {
+                    calculate();
+                }
+
+                first = getValue();
+                operation = key;
+                fresh = true;
+            }
+
+            else if (
+                /^[0-9A-F]$/.test(key) ||
+                key === "."
+            ) {
+
+                if (mode === "programmer") {
+
+                    if (key === "." ||
+                        parseInt(key, 16) >= base) {
+                        return;
+                    }
+                }
+
+                if (fresh || display === "0") {
+
+                    display = key === "."
+                        ? "0." : key;
+
+                    fresh = false;
+
+                } else {
+
+                    if (key !== "." ||
+                        !display.includes(".")) {
+
+                        if (display.length < 80) {
+                            display += key;
+                        }
+                    }
+                }
+            }
+
+            else {
+
+                const x = getValue();
+
+                let answer;
+
+                switch(key) {
+
+                    case "±":
+                        answer = -x;
+                        break;
+
+                    case "%":
+                        answer = x / 100;
+                        break;
+
+                    case "π":
+                        answer = Math.PI;
+                        break;
+
+                    case "e":
+                        answer = Math.E;
+                        break;
+
+                    case "√":
+                        answer = Math.sqrt(x);
+                        break;
+
+                    case "x²":
+                        answer = x * x;
+                        break;
+
+                    case "1/x":
+                        answer = 1 / x;
+                        break;
+
+                    case "log":
+                        answer = Math.log10(x);
+                        break;
+
+                    case "ln":
+                        answer = Math.log(x);
+                        break;
+
+                    case "sin":
+                    case "cos":
+                    case "tan":
+
+                        const radians = degrees
+                            ? x * Math.PI / 180
+                            : x;
+
+                        if (key === "tan" &&
+                            Math.abs(Math.cos(radians)) < 1e-14) {
+                            throw new Error("Тангенс не определён");
+                        }
+
+                        answer = Math[key](radians);
+                        break;
+
+                    case "n!":
+
+                        if (x < 0 || x > 170 ||
+                            !Number.isInteger(x)) {
+
+                            throw new Error(
+                                "Недопустимый факториал"
+                            );
+                        }
+
+                        answer = 1;
+
+                        for (let i = 2; i <= x; i++) {
+                            answer *= i;
+                        }
+
+                        break;
+
+                    case "NOT":
+                        answer = ~x;
+                        break;
+                }
+
+                display = format(answer);
+                fresh = true;
+            }
+
+            update();
+
+        } catch(error) {
+
+            display = "Ошибка";
+            first = null;
+            operation = null;
+            fresh = true;
+
+            update();
+        }
+    }
+
+    function render() {
+
+        keys.innerHTML = "";
+        angle.innerHTML = "";
+
+        app.querySelectorAll("[data-mode]")
+            .forEach(function(button) {
+
+                button.classList.toggle(
+                    "active",
+                    button.dataset.mode === mode
+                );
+            });
+
+        layouts[mode].forEach(function(key) {
+
+            const button =
+                document.createElement("button");
+
+            button.textContent = key;
+
+            if (key === "=") {
+                button.classList.add("equals");
+            }
+
+            if (mode === "programmer" &&
+                /^[0-9A-F]$/.test(key) &&
+                parseInt(key, 16) >= base) {
+
+                button.disabled = true;
+            }
+
+            if (mode === "programmer" &&
+                key === {
+                    2: "BIN",
+                    8: "OCT",
+                    10: "DEC",
+                    16: "HEX"
+                }[base]) {
+
+                button.classList.add("active");
+            }
+
+            button.onclick = function() {
+                press(key);
+            };
+
+            keys.appendChild(button);
+        });
+
+        if (mode === "math") {
+
+            const button =
+                document.createElement("button");
+
+            button.textContent = degrees
+                ? "DEG — Градусы"
+                : "RAD — Радианы";
+
+            button.onclick = function() {
+
+                degrees = !degrees;
+                render();
+            };
+
+            angle.appendChild(button);
+        }
+
+        update();
+    }
+
+    app.querySelectorAll("[data-mode]")
+        .forEach(function(button) {
+
+            button.onclick = function() {
+
+                mode = button.dataset.mode;
+
+                reset();
+                render();
+            };
+        });
+
+    // Управление с клавиатуры
+
+    app.tabIndex = 0;
+
+    app.addEventListener("keydown", function(e) {
+
+        const map = {
+            Enter: "=",
+            Backspace: "⌫",
+            Delete: "AC",
+            Escape: "AC",
+            "*": "×",
+            "/": "÷",
+            "-": "−"
+        };
+
+        const key = map[e.key] ||
+            e.key.toUpperCase();
+
+        if (layouts[mode].includes(key)) {
+
+            e.preventDefault();
+            press(key);
+        }
+    });
+
+    render();
+
+})();
+</script>
+
 </body>
 </html>
